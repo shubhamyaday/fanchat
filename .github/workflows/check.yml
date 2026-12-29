@@ -22,7 +22,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - uses: actions/setup-java@v4
-        with: { distribution: temurin, java-version: 17 }
+        with: { distribution: temurin, java-version: 17, cache: gradle }
       - run: npm ci
       - run: node scripts/make-upload-key.js "$RUNNER_TEMP/key" > /dev/null
       - name: Build the signed bundle
@@ -32,7 +32,8 @@ jobs:
           UPLOAD_KEY_FILE: ${{ runner.temp }}/key/upload-key.p12
         run: |
           export UPLOAD_KEY_PASSWORD="$(cat "$RUNNER_TEMP/key/UPLOAD_KEY_PASSWORD.txt")"
-          bash gradlew --no-daemon bundleRelease lintVitalRelease
+          # Maven's servers sometimes turn GitHub away for a moment, so try up to three times
+          for try in 1 2 3; do bash gradlew --no-daemon bundleRelease lintVitalRelease && break; [ $try = 3 ] && exit 1; sleep 45; done
           jarsigner -verify app/build/outputs/bundle/release/app-release.aab | tee /tmp/verify
           grep -q "jar verified" /tmp/verify
           ls -l app/build/outputs/bundle/release
