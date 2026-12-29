@@ -1,0 +1,13 @@
+node_modules
+dist
+demo-dist
+data
+.env
+android/secret
+android/.gradle
+android/build
+android/app/build
+android/local.properties
+*.p12
+*.jks
+*.keystore

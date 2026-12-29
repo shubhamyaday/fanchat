@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Fanchat</string>
+    <color name="ink">#2B0F26</color>
+    <color name="raspberry">#C8104E</color>
+    <style name="Theme.Fanchat" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/ink</item>
+    </style>
+</resources>

@@ -1,0 +1,38 @@
+name: Check
+on:
+  push: { branches: [main] }
+  pull_request:
+permissions: { contents: read }
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run check
+      - run: npm test
+      - run: npm run build
+  android:
+    # Builds the full signed bundle with a throwaway key and address, to prove the Play Store build works.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - run: npm ci
+      - run: node scripts/make-upload-key.js "$RUNNER_TEMP/key" > /dev/null
+      - name: Build the signed bundle
+        working-directory: android
+        env:
+          FANCHAT_HOST: example.com
+          UPLOAD_KEY_FILE: ${{ runner.temp }}/key/upload-key.p12
+        run: |
+          export UPLOAD_KEY_PASSWORD="$(cat "$RUNNER_TEMP/key/UPLOAD_KEY_PASSWORD.txt")"
+          bash gradlew --no-daemon bundleRelease lintVitalRelease
+          jarsigner -verify app/build/outputs/bundle/release/app-release.aab | tee /tmp/verify
+          grep -q "jar verified" /tmp/verify
+          ls -l app/build/outputs/bundle/release

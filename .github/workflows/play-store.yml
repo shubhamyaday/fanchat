@@ -1,0 +1,39 @@
+name: Build for Play Store
+on:
+  workflow_dispatch:
+permissions: { contents: read }
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check the setup
+        env:
+          HOST: ${{ vars.FANCHAT_HOST }}
+          KEY: ${{ secrets.UPLOAD_KEY_BASE64 }}
+          PASSWORD: ${{ secrets.UPLOAD_KEY_PASSWORD }}
+        run: |
+          ok=1
+          [ -n "$HOST" ] || { echo "::error::Add the variable FANCHAT_HOST, the address where Fanchat is online. See PLAY_STORE.md, step 2."; ok=0; }
+          [ -n "$KEY" ] || { echo "::error::Add the secret UPLOAD_KEY_BASE64. See PLAY_STORE.md, step 3."; ok=0; }
+          [ -n "$PASSWORD" ] || { echo "::error::Add the secret UPLOAD_KEY_PASSWORD. See PLAY_STORE.md, step 3."; ok=0; }
+          [ $ok = 1 ]
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - name: Build the signed bundle
+        working-directory: android
+        env:
+          FANCHAT_HOST: ${{ vars.FANCHAT_HOST }}
+          VERSION_CODE: ${{ github.run_number }}
+          UPLOAD_KEY_FILE: ${{ runner.temp }}/upload-key.p12
+          UPLOAD_KEY_BASE64: ${{ secrets.UPLOAD_KEY_BASE64 }}
+          UPLOAD_KEY_PASSWORD: ${{ secrets.UPLOAD_KEY_PASSWORD }}
+        run: |
+          printf %s "$UPLOAD_KEY_BASE64" | base64 -d > "$UPLOAD_KEY_FILE"
+          bash gradlew --no-daemon bundleRelease assembleRelease
+          rm "$UPLOAD_KEY_FILE"
+          mkdir out
+          cp app/build/outputs/bundle/release/app-release.aab "out/fanchat-$VERSION_CODE.aab"
+          cp app/build/outputs/apk/release/app-release.apk "out/fanchat-$VERSION_CODE-test.apk"
+      - uses: actions/upload-artifact@v4
+        with: { name: fanchat-play-store, path: android/out, if-no-files-found: error }
