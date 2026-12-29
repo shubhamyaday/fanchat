@@ -5,10 +5,11 @@ import { createEngine } from '../shared/engine.js';
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const memory = () => { const t = {}; return { t, all: (n) => Object.values(t[n] ?? {}).map((x) => structuredClone(x)), put: (n, r) => { (t[n] ??= {})[r.id] = structuredClone(r); }, del: (n, id) => { delete t[n]?.[id]; } }; };
 function setup(config = {}, store = memory()) {
-  let id = 0; const notes = [];
-  const e = createEngine({ store, newId: () => `i${++id}-${Math.random()}`, onNotice: (u, n) => notes.push([u, n.type]),
+  let id = 0; const notes = [], gone = [];
+  const e = createEngine({ store, admins: ['boss'], onGone: (u, why) => gone.push([u, why]), newId: () => `i${++id}-${Math.random()}`, onNotice: (u, n) => notes.push([u, n.type]),
     config: { CALL_MS: 120, SMILE_MS: 40, HOLD_MS: 10, RING_MS: 60, CONNECT_MS: 60, GAP_MS: 15, GRACE_MS: 30, HOST_GONE_MS: 40, PHOTO_WAIT_MS: 30, ...config } });
-  return { e, notes, store };
+  const add = e.addUser; e.addUser = (u) => add({ accept: true, ...u });
+  return { e, notes, store, gone };
 }
 function people(e, n) {
   const host = e.addUser({ name: 'Host', handle: 'host1', role: 'host' }).id; e.connect(host);
@@ -123,4 +124,58 @@ test('input rules', () => {
   assert.throws(() => e.act(host, 'join', { hostId: host, kind: 'hi' })); assert.throws(() => e.act(fans[0], 'join', { hostId: host, kind: 'hi' }));
   assert.throws(() => e.addUser({ name: 'x', handle: 'HOST1' }), /taken/); assert.throws(() => e.act(fans[0], 'constructor'));
   assert.throws(() => e.act(fans[0], 'goLive'));
+});
+
+test('nobody joins without accepting the terms, and old accounts are asked again', () => {
+  const { e, store } = setup(); const { host, fans } = people(e, 1);
+  assert.throws(() => e.addUser({ name: 'No', handle: 'nope', accept: false }), /Accept/);
+  assert.throws(() => e.addUser({ name: 'No', handle: 'nope', accept: 'yes' }), /Accept/);
+  store.t.users[fans[0]].terms = '2020-01-01';
+  const again = setup({}, store).e;
+  assert.equal(again.view(fans[0]).me.accepted, false);
+  assert.throws(() => again.act(fans[0], 'leave', { hostId: host }), /updated terms/);
+  again.act(fans[0], 'acceptTerms'); again.act(fans[0], 'leave', { hostId: host });
+});
+
+test('a fan can block a host: the call ends and they stop seeing each other', async () => {
+  const { e } = setup({ CALL_MS: 5000 }); const { host, fans } = people(e, 2);
+  e.act(host, 'setRoom', { auto: false }); e.act(host, 'goLive'); e.act(host, 'callNext'); talk(e, host, fans[0]);
+  e.act(fans[0], 'block', { userId: host });
+  assert.equal(e.view(host).call, null); assert.equal(e.view(fans[0]).hosts.length, 0); assert.equal(e.view(fans[1]).hosts.length, 1);
+  assert.throws(() => e.act(fans[0], 'join', { hostId: host, kind: 'hi' }), /blocked this host/);
+  e.act(fans[0], 'unblock', { userId: host }); e.act(fans[0], 'join', { hostId: host, kind: 'hi' });
+  e.act(host, 'removeFan', { entryId: e.view(host).studio.line[1].id, block: true });
+  assert.throws(() => e.act(fans[0], 'join', { hostId: host, kind: 'hi' }), /can't join/);
+});
+
+test('reports reach safety staff only, child safety first, and can suspend', async () => {
+  const { e, notes, gone } = setup(); const { host, fans } = people(e, 3);
+  const boss = e.addUser({ name: 'Boss', handle: 'boss' }).id;
+  e.act(fans[0], 'report', { userId: host, reason: 'spam', details: 'x'.repeat(900) });
+  e.act(fans[1], 'report', { userId: host, reason: 'child', block: true });
+  assert.throws(() => e.act(fans[0], 'report', { userId: host, reason: 'toString' })); assert.throws(() => e.act(fans[0], 'report', { userId: fans[0], reason: 'spam' }));
+  assert.equal(e.view(fans[0]).safety, null); assert.throws(() => e.act(fans[0], 'closeReport', { reportId: 'x' }), /safety staff/);
+  const open = e.view(boss).safety.open;
+  assert.equal(open.length, 2); assert.ok(open[0].urgent); assert.equal(open[1].details.length, 500); assert.ok(notes.some(([u, t]) => u === boss && t === 'report'));
+  assert.ok(!e.lineIds(host).includes(fans[1]));
+  e.act(boss, 'closeReport', { reportId: open[1].id, suspend: true });
+  assert.equal(e.view(boss).safety.open.length, 0); assert.deepEqual(gone, [[host, 'suspended']]);
+  assert.equal(e.view(fans[0]).hosts.length, 0); assert.equal(e.view(fans[0]).tickets.length, 0); assert.equal(e.hostByHandle('host1'), null);
+  assert.throws(() => e.act(host, 'goLive'), /suspended/);
+  e.act(boss, 'restore', { userId: host }); assert.equal(e.view(fans[0]).hosts.length, 1);
+});
+
+test('deleting an account erases everything tied to it', async () => {
+  const { e, store, gone } = setup(); const { host, fans } = people(e, 3);
+  e.act(host, 'setRoom', { auto: false }); e.act(host, 'goLive'); e.act(host, 'callNext');
+  const callId = talk(e, host, fans[0]); await wait(150);
+  e.addPhoto(fans[0], callId, { own: true, peer: true });                 // deleted before the photo finishes
+  e.act(fans[0], 'join', { hostId: host, kind: 'question', question: 'secret words' }); e.act(host, 'report', { userId: fans[1], reason: 'spam' }); e.act(fans[1], 'block', { userId: fans[0] });
+  const { photos } = e.removeUser(fans[0]); await wait(60);
+  assert.equal(photos.length, 1); assert.equal(e.view(host).moments.length, 0); assert.deepEqual(gone, [[fans[0], 'deleted']]);
+  const dump = JSON.stringify(store.t); assert.ok(!dump.includes(fans[0])); assert.ok(!dump.includes('secret words')); assert.ok(!dump.includes('fan_0'));
+  e.act(host, 'callNext'); e.removeUser(host);                            // a host deletes mid-call
+  assert.deepEqual(e.view(fans[1]).tickets, []); assert.equal(e.view(fans[1]).call, null); assert.equal(e.view(fans[2]).hosts.length, 0);
+  assert.equal(Object.values(store.t.reports)[0].by, null);               // the safety record stays, without who sent it
+  assert.ok(!JSON.stringify({ ...store.t, reports: 0 }).includes(host));
 });

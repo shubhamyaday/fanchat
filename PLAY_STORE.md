@@ -4,7 +4,7 @@ The Android app opens your live Fanchat site full screen, with camera, microphon
 
 ## 1. Put Fanchat online
 
-Follow "Put it online" in `README.md`. The app needs an `https` address that stays the same.
+Press **Deploy to Render** in `README.md` and follow the three steps there. The app needs an `https` address that stays the same.
 
 ## 2. Tell GitHub the address
 
@@ -38,13 +38,38 @@ In Play Console, find **App integrity > App signing** and copy the SHA-256 finge
 
 Until this is done, the app works but shows a browser address bar.
 
-## Before Google will approve it
+## 7. Fill in the store forms
 
-These are not in Fanchat yet and Google Play asks for them:
+Replace `HOST` with your address.
 
-- Terms of use that people accept before they can post or call, including a ban on child sexual abuse and exploitation
-- A way to report people, and for fans as well as hosts to block people
-- Account deletion in the app, and a web page where people can ask for it
-- A privacy policy
+| Play Console asks for | Answer |
+|---|---|
+| Privacy policy | `https://HOST/privacy` |
+| Account deletion web link | `https://HOST/delete-account` |
+| Child safety standards link | `https://HOST/child-safety` |
+| Child safety contact | A named person at your `SUPPORT_EMAIL` |
+| Category | Social |
+| Target age | 18 and over only |
+| Ads | No |
+| App access | Restricted. Give Google a username and password made just for reviewers, for one fan and one host. |
 
-New personal developer accounts also need a closed test with at least 12 people for 14 days in a row before going public.
+**Data safety form**
+
+| Data | Collected | Shared | Why |
+|---|---|---|---|
+| Name | Yes | No | Account, app features |
+| User IDs (username) | Yes | No | Account, app features, safety |
+| Photos | Yes | No | App features |
+| Other content people write (questions, reports) | Yes | No | App features, safety |
+| Device or other IDs (alert address), if alerts are on | Yes, optional | No | App features |
+| Video and sound from calls | Not stored. Sent only between the two people. | No | |
+
+Data is encrypted in transit, and people can ask for it to be deleted. These answers match the app today. Check them again after adding a payment or video company.
+
+**Content rating:** say that people can talk to each other and share what they make, and that there is reporting, blocking and moderation.
+
+## Things only you can do
+
+- Read the terms and privacy pages and have a lawyer check them, especially for Indian law.
+- Check the Safety page every day. Google expects reports to be acted on.
+- New personal developer accounts need a closed test with at least 12 people for 14 days in a row before going public.

@@ -25,7 +25,7 @@ export function createBackend(): Backend {
       const m = JSON.parse(e.data);
       if (m.t === 'state') set({ state: stamp(m.state), link: 'on' });
       else if (m.t === 'notice') noticeSubs.forEach((f) => f(m.notice));
-      else if (m.t === 'signedout') { token = ''; localStorage.removeItem('fanchat.token'); }
+      else if (m.t === 'signedout') { token = ''; localStorage.removeItem('fanchat.token'); if (m.why === 'suspended') set({ notice: 'Your account has been suspended for breaking our rules.' }); }
       else if (m.t === 'done') { const w = waiting.get(m.id); waiting.delete(m.id); m.error ? w?.no(new Error(m.error)) : w?.ok(); }
       else if (m.t === 'signal') { const l = listeners.get(m.callId); if (l) l(m.data); else inbox.set(m.callId, [...(inbox.get(m.callId) ?? []), m.data]); }
     };
@@ -78,6 +78,12 @@ export function createBackend(): Backend {
       const s = await (await reg)?.pushManager?.getSubscription().catch(() => null);
       await http('/api/logout', { endpoint: s?.endpoint }).catch(() => {});
       await s?.unsubscribe();
+      token = ''; localStorage.removeItem('fanchat.token'); set({ state: null }); reopen();
+    },
+    async deleteAccount(handle, password) {
+      const s = await (await reg)?.pushManager?.getSubscription().catch(() => null);
+      await http('/api/delete-account', { handle, password });
+      await s?.unsubscribe().catch(() => {});
       token = ''; localStorage.removeItem('fanchat.token'); set({ state: null }); reopen();
     },
     saveProfile: async (p) => { await http('/api/profile', p); },

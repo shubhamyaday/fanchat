@@ -6,6 +6,7 @@ import { TextArea } from '@astryxdesign/core/TextArea';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import { Page, Portrait } from '../parts';
 import { go, stopCamera, useApi, useSnapshot } from '../hooks';
+import { Agree, PrivacyControls } from './Safety';
 import { shrink } from '../photo';
 import { useToast } from '@astryxdesign/core/Toast';
 
@@ -20,13 +21,15 @@ function PhotoField({ value, onChange }: { value: string; onChange: (v: string) 
 
 export function Join({ as, next }: { as?: string; next?: string }) {
   const api = useApi();
-  const [mode, setMode] = useState<'new' | 'back'>('new'), [role, setRole] = useState(as === 'host' ? 'host' : 'fan'), [error, setError] = useState(''), [busy, setBusy] = useState(false);
+  const [mode, setMode] = useState<'new' | 'back'>('new'), [role, setRole] = useState(as === 'host' ? 'host' : 'fan'), [error, setError] = useState(''), [busy, setBusy] = useState(false), [agreed, setAgreed] = useState(false);
   const [f, setF] = useState({ name: '', handle: '', password: '', category: '', bio: '', photo: '' });
   const put = (k: string) => (v: string) => { setF((o) => ({ ...o, [k]: v })); setError(''); };
   async function submit(e: any) {
-    e.preventDefault(); setBusy(true); setError('');
+    e.preventDefault();
+    if (mode === 'new' && !agreed) return setError('Tick the box to accept the terms and privacy policy.');
+    setBusy(true); setError('');
     try {
-      await (mode === 'new' ? api.signup({ ...f, role }) : api.login({ handle: f.handle, password: f.password }));
+      await (mode === 'new' ? api.signup({ ...f, role, accept: agreed }) : api.login({ handle: f.handle, password: f.password }));
       go(next ? `host/${next}` : mode === 'new' && role === 'host' ? 'studio' : '');
     } catch (x: any) { setError(x.message); setBusy(false); }
   }
@@ -43,6 +46,7 @@ export function Join({ as, next }: { as?: string; next?: string }) {
           <TextArea label="About you" value={f.bio} onChange={put('bio')} maxLength={160} htmlMaxLength={160} rows={2} isOptional />
           <PhotoField value={f.photo} onChange={put('photo')} />
         </>}
+        {isNew && <Agree value={agreed} onChange={(v) => { setAgreed(v); setError(''); }} />}
         {error && <Banner status="error" title={error} />}
         <Button type="submit" size="lg" variant="primary" width="100%" isLoading={busy} label={isNew ? 'Create account' : 'Sign in'} />
         <Button variant="ghost" width="100%" label={isNew ? 'I already have an account' : 'Create a new account'} onClick={() => { setMode(isNew ? 'back' : 'new'); setError(''); }} />
@@ -63,6 +67,7 @@ export function Account() {
         <Button type="submit" label="Save changes" variant="primary" size="lg" isLoading={busy} />
         {!api.demo && <Button label="Sign out" variant="ghost" onClick={async () => { stopCamera(); await api.logout(); go(''); }} />}
       </form>
+      <PrivacyControls />
     </Page>
   );
 }

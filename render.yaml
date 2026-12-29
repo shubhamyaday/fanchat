@@ -1,0 +1,25 @@
+# Hosting for Fanchat on Render. Open: https://render.com/deploy?repo=https://github.com/shubhamyaday/fanchat
+# One copy only: the line lives in this program's memory, and accounts and photos on its disk.
+services:
+  - type: web
+    name: fanchat
+    runtime: docker
+    plan: starter
+    region: singapore
+    branch: main
+    healthCheckPath: /api/health
+    disk:
+      name: data
+      mountPath: /data
+      sizeGB: 5
+    envVars:
+      - key: OPERATOR_NAME # your name or company, shown on the legal pages
+        sync: false
+      - key: SUPPORT_EMAIL # shown on the legal pages, for privacy and child safety contact
+        sync: false
+      - key: SAFETY_HANDLES # Fanchat usernames that can review reports. Create those accounts first.
+        sync: false
+      - key: ICE_SERVERS # video relay details, see README.md
+        sync: false
+      - key: ANDROID_CERT_SHA256 # from Play Console, see PLAY_STORE.md
+        sync: false

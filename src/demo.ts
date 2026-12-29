@@ -24,7 +24,7 @@ export function createDemo(): Backend {
     queued = false; if (!ready) return;
     snap = { state: stamp(e.view(viewer)), link: 'on' }; subs.forEach((f) => f());
   }
-  const add = (l: Look, role: string) => { const u = e.addUser({ name: l.name, handle: l.handle, role, category: l.category, bio: l.bio, photo: still(l) }); looks.set(u.id, l); return u.id as string; };
+  const add = (l: Look, role: string) => { const u = e.addUser({ accept: true, name: l.name, handle: l.handle, role, category: l.category, bio: l.bio, photo: still(l) }); looks.set(u.id, l); return u.id as string; };
 
   const hosts = SAMPLE_HOSTS.map((l) => add(l, 'host')), fans = SAMPLE_FANS.map((l) => add(l, 'fan'));
   fanMe = add({ ...YOU, handle: 'you' }, 'fan'); hostMe = add({ ...YOU, name: 'You', handle: 'your_page', category: 'Your topic', bio: 'This is how your page looks to fans.' }, 'host');
@@ -55,7 +55,7 @@ export function createDemo(): Backend {
     subscribe: (f) => { subs.add(f); return () => subs.delete(f); },
     onNotice: (f) => { noticeSubs.add(f); return () => noticeSubs.delete(f); },
     act: async (name, args) => e.act(viewer, name, args),
-    signup: async () => {}, login: async () => {}, logout: async () => {},
+    signup: async () => {}, login: async () => {}, logout: async () => {}, deleteAccount: async () => { throw new Error("There's no account to delete in this demo. It works in the app itself."); },
     saveProfile: async (p) => { e.act(viewer, 'updateProfile', p); },
     findHost: async (h) => e.hostByHandle(h),
     async uploadPhoto(callId, own, peer) {

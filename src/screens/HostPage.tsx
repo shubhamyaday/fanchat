@@ -3,8 +3,10 @@ import { Button } from '@astryxdesign/core/Button';
 import { EmptyState } from '@astryxdesign/core/EmptyState';
 import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl';
 import { TextArea } from '@astryxdesign/core/TextArea';
+import { Flag } from 'lucide-react';
 import { Portrait } from '../parts';
 import { go, people, useAct, useApi, useSnapshot, wait } from '../hooks';
+import { openReport } from './Safety';
 import type { Host } from '../types';
 
 export function HostPage({ handle }: { handle: string }) {
@@ -19,7 +21,7 @@ export function HostPage({ handle }: { handle: string }) {
 
   const first = host.name.split(' ')[0];
   const inLine = state!.tickets.some((t) => t.host.id === host.id);
-  const mine = state!.me?.id === host.id;
+  const mine = state!.me?.id === host.id, blocked = state!.me?.blocked.some((b) => b.id === host.id);
   async function join() {
     if (kind === 'question' && !question.trim()) return setError('Type your question, or choose "Just say hi".');
     if (!state!.me) return go(`join/fan/${host!.handle}`);
@@ -34,8 +36,9 @@ export function HostPage({ handle }: { handle: string }) {
         <h1>{host.name}</h1>
         <p className="sub">{[host.category, `@${host.handle}`].filter(Boolean).join(', ')}</p>
         {host.bio && <p className="bio">{host.bio}</p>}
-        <p className="lineinfo">{host.waiting ? <><b>{people(host.waiting)}</b> in line. {host.live ? `If you join now, your turn is in ${wait(host.waiting * 70_000)}.` : `${first} isn't live yet, so you'll get an alert when the line starts moving.`}</> : host.live ? `${first} is live and the line is empty. You'd be next.` : `Be the first in line. You'll get an alert when ${first} goes live.`}</p>
+        {!blocked && <p className="lineinfo">{host.waiting ? <><b>{people(host.waiting)}</b> in line. {host.live ? `If you join now, your turn is in ${wait(host.waiting * 70_000)}.` : `${first} isn't live yet, so you'll get an alert when the line starts moving.`}</> : host.live ? `${first} is live and the line is empty. You'd be next.` : `Be the first in line. You'll get an alert when ${first} goes live.`}</p>}
         {mine ? <Button label="Open your studio" variant="primary" size="lg" onClick={() => go('studio')} />
+          : blocked ? <div className="lineinfo"><p><b>You blocked {first}.</b> Unblock them to join the line.</p><br /><Button label={`Unblock ${first}`} size="lg" onClick={() => act('unblock', { userId: host.id })} /></div>
           : inLine ? <Button label="See your place in line" variant="primary" size="lg" onClick={() => go(`ticket/${host.id}`)} />
           : !host.accepting ? <p className="lineinfo"><b>This line is closed to new people right now.</b> Check back later.</p>
           : <form className="joinform" onSubmit={(e) => { e.preventDefault(); join(); }}>
@@ -46,6 +49,7 @@ export function HostPage({ handle }: { handle: string }) {
               {kind === 'question' && <TextArea label={`Your question for ${first}`} description={`${first} sees this before and during your call.`} value={question} onChange={(v) => { setQuestion(v); setError(''); }} maxLength={140} htmlMaxLength={140} rows={3} status={error ? { type: 'error', message: error } : undefined} />}
               <Button type="submit" label="Join the line for free" variant="primary" size="lg" width="100%" isLoading={busy} />
             </form>}
+        {!mine && state!.me && <div className="reportrow"><Button label={`Report ${first}`} variant="ghost" icon={<Flag size={18} />} onClick={() => openReport(host)} /></div>}
       </div>
     </main>
   );

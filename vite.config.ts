@@ -7,5 +7,5 @@ export default defineConfig(({ mode }) => ({
   define: { __DEMO__: JSON.stringify(mode === 'demo') },
   publicDir: mode === 'demo' ? false : 'public',
   build: mode === 'demo' ? { outDir: 'demo-dist' } : { chunkSizeWarningLimit: 1500 },
-  server: { proxy: { '/api': 'http://localhost:8787', '/live': { target: 'ws://localhost:8787', ws: true } } },
+  server: { proxy: { ...Object.fromEntries(['/privacy', '/terms', '/child-safety', '/delete-account'].map((p) => [p, 'http://localhost:8787'])), '/api': 'http://localhost:8787', '/live': { target: 'ws://localhost:8787', ws: true } } },
 }));

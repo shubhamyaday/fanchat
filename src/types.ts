@@ -5,9 +5,10 @@ export type Call = { id: string; role: 'host' | 'fan'; phase: 'ringing' | 'conne
 export type Moment = { id: string; at: number; question: string; host: Face; fan: Face; frames: Record<string, string> };
 export type Notice = { id: string; type: string; title: string; body: string; link: string; at: number; read: boolean };
 export type Studio = { live: boolean; auto: boolean; accepting: boolean; served: number; sessionServed: number; waiting: number; nextInMs: number | null; nextAt: number | null; line: { id: string; fan: Face; question: string; online: boolean; busy: boolean; missed: number }[] };
-export type State = { me: (Face & { role: string; category: string; bio: string }) | null; hosts: Host[]; tickets: Ticket[]; call: Call | null; studio: Studio | null; moments: Moment[]; notices: Notice[] };
+export type Safety = { open: { id: string; name: string; handle: string; reason: string; details: string; question: string; duringCall: boolean; urgent: boolean; gone: boolean; before: number; at: number }[]; suspended: Face[] };
+export type State = { me: (Face & { role: string; category: string; bio: string; accepted: boolean; blocked: Face[] }) | null; safety: Safety | null; hosts: Host[]; tickets: Ticket[]; call: Call | null; studio: Studio | null; moments: Moment[]; notices: Notice[] };
 export type Signal = any;
-export type Snapshot = { state: State | null; link: 'connecting' | 'on' | 'off' };
+export type Snapshot = { state: State | null; link: 'connecting' | 'on' | 'off'; notice?: string };
 export type AlertStatus = 'on' | 'off' | 'blocked' | 'unsupported' | 'install';
 export interface Backend {
   demo: boolean;
@@ -18,6 +19,7 @@ export interface Backend {
   signup(p: any): Promise<void>;
   login(p: any): Promise<void>;
   logout(): Promise<void>;
+  deleteAccount(handle: string, password: string): Promise<void>;
   saveProfile(p: any): Promise<void>;
   findHost(handle: string): Promise<Host | null>;
   uploadPhoto(callId: string, own: string | null, peer: string | null): Promise<void>;

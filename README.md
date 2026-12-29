@@ -31,13 +31,24 @@ The timings are at the top of `shared/engine.js`.
 
 ## Put it online
 
-It is one Node program that needs a disk that survives restarts. The `Dockerfile` works on Render, Railway, Fly.io or your own server. It will not run on Netlify or Vercel, which don't keep a live connection open. Run one copy only: the line is held in that program's memory and saved to disk.
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/shubhamyaday/fanchat)
+
+1. Press the button and sign in to Render with GitHub. `render.yaml` sets everything up: a paid Starter server in Singapore and a 5 GB disk. Render shows the price before you confirm.
+2. Fill in `OPERATOR_NAME` and `SUPPORT_EMAIL`. Leave the others empty for now.
+3. When it's live, open the address and create your own account. Then set `SAFETY_HANDLES` to your username in Render's Environment tab. You'll see a **Safety** page where reports arrive.
+
+Create your account *before* setting `SAFETY_HANDLES`, so nobody else can take that username first.
+
+It also runs anywhere that takes a Dockerfile and has a disk, such as Railway or Fly.io. Netlify and Vercel don't keep a live connection open, so they won't work. Run one copy only: the line is held in that program's memory and saved to disk.
 
 | Setting | What it does |
 |---|---|
 | `PORT` | Port to listen on. Default 8787. |
 | `DATA_DIR` | Where accounts, lines and photos are kept. Default `./data`. Back this up. |
 | `ICE_SERVERS` | Video relay details, as JSON. See below. |
+| `OPERATOR_NAME` | Your name or company, shown on the legal pages. |
+| `SUPPORT_EMAIL` | Contact address on the legal pages. Needed before launch. |
+| `SAFETY_HANDLES` | Usernames, separated by commas, that can review reports and suspend accounts. |
 | `PUSH_CONTACT` | `mailto:` address push services can reach you at. |
 | `TRUST_PROXY` | Set to `1` behind a hosting provider's proxy. |
 | `ANDROID_CERT_SHA256` | Connects the Play Store app to the site. See `PLAY_STORE.md`. |
@@ -48,6 +59,14 @@ It is one Node program that needs a disk that survives restarts. The `Dockerfile
 ```
 ICE_SERVERS=[{"urls":"stun:stun.l.google.com:19302"},{"urls":"turn:relay.example.com:3478","username":"...","credential":"..."}]
 ```
+
+## Safety and privacy
+
+- Nobody can sign up without saying they are 18 or over and accepting the terms and privacy policy. The server checks this too.
+- Anyone can report or block anyone, from a call, a host's page or the host's line. Reports go to the Safety page.
+- Deleting an account, in the app or at `/delete-account`, erases it at once.
+- The pages are in `server/pages.js`. They describe what the app does today. If you change that, for example by adding a payment or video company, update them and raise `TERMS_VERSION` in `shared/engine.js`. Everyone is then asked to accept again.
+- The wording is a starting point, not legal advice. Have a lawyer check it.
 
 ## Android app
 

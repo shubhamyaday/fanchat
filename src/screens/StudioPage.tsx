@@ -6,6 +6,7 @@ import { MoreMenu } from '@astryxdesign/core/MoreMenu';
 import { Switch } from '@astryxdesign/core/Switch';
 import { useToast } from '@astryxdesign/core/Toast';
 import { Portrait, Video } from '../parts';
+import { openReport } from './Safety';
 import { go, people, startCamera, useAct, useApi, useCamera, useLeft, useSnapshot } from '../hooks';
 
 export function StudioPage() {
@@ -47,7 +48,7 @@ export function StudioPage() {
           <h2>In line <span className="count">{s.waiting}</span></h2>
           {s.line.length ? <ol className="queue">{s.line.map((e, i) => (
             <li key={e.id}><span className="pos">{i + 1}</span><Portrait who={e.fan} /><span className="body"><b>{e.fan.name}</b><span>{e.question || 'Just saying hi'}</span>{e.busy && <span>On another call right now, keeps their place</span>}{e.missed > 0 && <span>Missed one turn</span>}</span>
-              <MoreMenu label={`Options for ${e.fan.name}`} items={[{ label: 'Remove from line', onClick: () => act('removeFan', { entryId: e.id }) }, { label: 'Remove and block', onClick: () => act('removeFan', { entryId: e.id, block: true }) }]} /></li>))}
+              <MoreMenu label={`Options for ${e.fan.name}`} items={[{ label: 'Remove from line', onClick: () => act('removeFan', { entryId: e.id }) }, { label: 'Report', onClick: () => openReport(e.fan) }, { label: 'Remove and block', onClick: () => act('removeFan', { entryId: e.id, block: true }) }]} /></li>))}
             {s.waiting > s.line.length && <li className="rest">and {s.waiting - s.line.length} more</li>}</ol>
             : <EmptyState title="Nobody in line yet" description="Fans who join show up here in order, with their question." />}
         </section>

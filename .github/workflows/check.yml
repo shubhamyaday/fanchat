@@ -36,3 +36,19 @@ jobs:
           jarsigner -verify app/build/outputs/bundle/release/app-release.aab | tee /tmp/verify
           grep -q "jar verified" /tmp/verify
           ls -l app/build/outputs/bundle/release
+  hosting:
+    # Builds the same container the host runs, starts it, and checks that data survives a restart.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t fanchat .
+      - name: Start it and check the pages
+        run: |
+          up() { docker run -d --name app -p 8080:10000 -e PORT=10000 -v data:/data fanchat; for i in $(seq 20); do curl -fs localhost:8080/api/health && return; sleep 1; done; docker logs app; exit 1; }
+          up
+          for p in "" privacy terms child-safety delete-account .well-known/assetlinks.json; do curl -fsS -o /dev/null -w "%{http_code} /$p\n" "localhost:8080/$p"; done
+          body='{"name":"Test","handle":"restart_test","password":"only-in-this-check","role":"host","accept":true}'
+          curl -fsS -o /dev/null -H 'content-type: application/json' -d "$body" localhost:8080/api/signup
+          docker rm -f app
+          up
+          curl -fsS localhost:8080/api/host/restart_test

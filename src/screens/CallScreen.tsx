@@ -2,8 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import { Button } from '@astryxdesign/core/Button';
 import { Dialog, DialogHeader } from '@astryxdesign/core/Dialog';
 import { IconButton } from '@astryxdesign/core/IconButton';
-import { Mic, MicOff } from 'lucide-react';
+import { Flag, Mic, MicOff } from 'lucide-react';
 import { Portrait, Print, Video } from '../parts';
+import { openReport } from './Safety';
 import { PhotoActions } from './Photos';
 import { go, startCamera, useAct, useApi, useCamera, useLeft, useSnapshot } from '../hooks';
 import { grab } from '../photo';
@@ -61,6 +62,7 @@ export function CallScreen({ call, onPhoto }: { call: Call; onPhoto: (callId: st
         <p className="asks">{call.question ? <><b>{isHost ? `${theirName} asks` : 'You asked'}</b> {call.question}</> : <b>{isHost ? `${theirName} is just saying hi` : 'Say hi!'}</b>}</p>
         <div className="row">
           <IconButton label={quiet ? 'Unmute' : 'Mute'} aria-pressed={quiet} icon={quiet ? <MicOff size={20} /> : <Mic size={20} />} onClick={() => setQuiet(!quiet)} />
+          <IconButton label={`Report ${theirName}`} icon={<Flag size={20} />} onClick={() => openReport(call.peer)} />
           {isHost && live && !smile && <Button label="Finish with photo" onClick={() => act('wrapUp')} />}
           <Button label={isHost ? 'End call' : 'Leave'} variant="destructive" onClick={() => setEnding(true)} />
         </div>
@@ -70,7 +72,7 @@ export function CallScreen({ call, onPhoto }: { call: Call; onPhoto: (callId: st
         <div className="stack">
           <p>{isHost ? `This ends the call without a photo. ${theirName} can't come back unless they join the line again.` : "You won't get a photo, and you'll need to join the line again for another turn."}</p>
           <Button label={isHost ? 'End now' : 'Leave now'} variant="destructive" size="lg" onClick={() => act('hangup')} />
-          {isHost && <Button label={`End now and block ${theirName}`} size="lg" onClick={() => act('hangup', { block: true })} />}
+          {<Button label={`${isHost ? 'End' : 'Leave'} now and block ${theirName}`} size="lg" onClick={() => act('hangup', { block: true })} />}
           <Button label="Stay on the call" variant="ghost" size="lg" onClick={() => setEnding(false)} />
         </div>
       </Dialog>
@@ -88,6 +90,7 @@ export function AfterCall({ since, host, onClose }: { since: Set<string>; host: 
       {m && <PhotoActions m={m} />}
       <Button label={m ? 'Done' : 'Close'} variant="ghost" onClick={() => { onClose(); go(m ? 'photos' : ''); }} />
       {m && <p>It's saved in your Photos too.</p>}
+      <Button label={`Report ${host.name.split(' ')[0]}`} variant="ghost" size="sm" onClick={() => openReport(host)} />
     </div>
   );
 }
