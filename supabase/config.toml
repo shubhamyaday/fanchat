@@ -1,0 +1,8 @@
+project_id = "fanchat"
+
+# Both functions check the caller themselves.
+[functions.call-token]
+verify_jwt = false
+
+[functions.delete-account]
+verify_jwt = false
