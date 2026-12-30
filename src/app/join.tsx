@@ -1,11 +1,12 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
+import { View } from 'react-native';
 import { refresh, useStore } from '../lib/store';
 import { db, oops, rpc, say } from '../lib/supabase';
 import { C } from '../lib/theme';
 import { Agree } from '../ui/agree';
-import { Button, Choice, Field, Page, T } from '../ui/kit';
+import { Button, Field, Page, T, Tick } from '../ui/kit';
 
 type Mode = 'new' | 'back' | 'profile' | 'sent' | 'forgot' | 'code';
 const blank = { email: '', password: '', name: '', handle: '', topic: '', bio: '' };
@@ -33,20 +34,20 @@ export default function Join() {
     if (data.session) await profile(); else setMode('sent');
   });
   const signIn = go(async () => { const { error } = await db.auth.signInWithPassword({ email: f.email.trim(), password: f.password }); if (error) throw error; });
-  const oneError = !!error && <T c={C.rasp} accessibilityLiveRegion="polite" style={{ fontFamily: 'InstrumentSans_600SemiBold' }}>{error}</T>;
+  const oneError = !!error && <T c={C.red} accessibilityLiveRegion="polite" style={{ fontFamily: 'SofiaSans_700Bold' }}>{error}</T>;
   const email = <Field label="Email" value={f.email} onChange={put('email')} autoCapitalize="none" keyboardType="email-address" autoComplete="email" />;
   const about = <>
-    <Choice label="Account type" value={role} onChange={setRole} options={[['fan', "I'm a fan"], ['host', "I'm a host"]]} />
+    <View accessibilityRole="radiogroup"><Tick role="radio" round on={role === 'fan'} onChange={() => setRole('fan')}><T><T v="strong">Fan.</T> I want to join lines.</T></Tick><Tick role="radio" round on={role === 'host'} onChange={() => setRole('host')}><T><T v="strong">Host.</T> I want to take calls.</T></Tick></View>
     <Field label="Name" hint={role === 'host' ? 'The name your fans know you by.' : 'Hosts see this when they call you.'} value={f.name} onChange={put('name')} max={40} autoComplete="name" />
     <Field label="Username" value={f.handle} onChange={put('handle')} autoCapitalize="none" autoCorrect={false} max={25} />
     {role === 'host' && <><Field label="What you're known for (optional)" placeholder="Singer, comedian, chef" value={f.topic} onChange={put('topic')} max={30} /><Field label="About you (optional)" value={f.bio} onChange={put('bio')} max={160} lines={2} /></>}</>;
   const agree = <Agree on={agreed} onChange={() => { setAgreed(!agreed); setError(''); }} />;
 
   if (mode === 'sent') return <Page><T v="h1">Check your email</T><T>We sent a link to {f.email}. Tap it to confirm your address, then come back and sign in.</T><Button label="I've confirmed, sign in" look="primary" wide onPress={signIn} />{oneError}</Page>;
-  if (mode === 'forgot') return <Page><T v="h1">Reset your password</T><T>We'll email you a code.</T>{email}{oneError}<Button label="Send code" look="primary" wide onPress={go(async () => { const { error } = await db.auth.resetPasswordForEmail(f.email.trim()); if (error) throw error; put('password')(''); setMode('code'); })} /><Button label="Back to sign in" look="ghost" wide onPress={() => setMode('back')} /></Page>;
+  if (mode === 'forgot') return <Page><T v="h1">Reset your password</T><T>We'll email you a code.</T>{email}{oneError}<Button label="Send code" look="primary" wide onPress={go(async () => { const { error } = await db.auth.resetPasswordForEmail(f.email.trim()); if (error) throw error; put('password')(''); setMode('code'); })} /><Button label="Back to sign in" look="text" wide onPress={() => setMode('back')} /></Page>;
   if (mode === 'code') return <Page><T v="h1">Enter your code</T><T>If {f.email} has an account, a code is on its way.</T><Field label="Code" value={code} onChange={setCode} keyboardType="number-pad" autoComplete="one-time-code" /><Field label="New password" hint="At least 8 characters." value={f.password} onChange={put('password')} secureTextEntry autoComplete="new-password" />{oneError}
     <Button label="Save new password" look="primary" wide onPress={go(async () => { if (f.password.length < 8) throw oops('Use a password with at least 8 characters.'); const r = await db.auth.verifyOtp({ email: f.email.trim(), token: code.trim(), type: 'recovery' }); if (r.error) throw oops('That code is wrong or has expired.'); const u = await db.auth.updateUser({ password: f.password }); if (u.error) throw u.error; leave(); })} /></Page>;
-  if (mode === 'profile') return <Page><T v="h1">Finish your account</T>{about}{agree}{oneError}<Button label="Create account" look="primary" wide onPress={go(async () => { need(); await profile(); })} /><Button label="Sign out" look="ghost" wide onPress={() => db.auth.signOut()} /></Page>;
-  if (mode === 'back') return <Page><T v="h1">Sign in</T>{email}<Field label="Password" value={f.password} onChange={put('password')} secureTextEntry autoComplete="current-password" />{oneError}<Button label="Sign in" look="primary" wide onPress={signIn} /><Button label="I forgot my password" look="ghost" wide onPress={() => { setError(''); setMode('forgot'); }} /><Button label="Create a new account" look="ghost" wide onPress={() => { setError(''); setMode('new'); }} /></Page>;
-  return <Page><T v="h1">Create your account</T>{about}{email}<Field label="Password" hint="At least 8 characters." value={f.password} onChange={put('password')} secureTextEntry autoComplete="new-password" />{agree}{oneError}<Button label="Create account" look="primary" wide onPress={signUp} /><Button label="I already have an account" look="ghost" wide onPress={() => { setError(''); setMode('back'); }} /></Page>;
+  if (mode === 'profile') return <Page><T v="h1">One more step</T>{about}{agree}{oneError}<Button label="Create account" look="primary" wide onPress={go(async () => { need(); await profile(); })} /><Button label="Sign out" look="text" wide onPress={() => db.auth.signOut()} /></Page>;
+  if (mode === 'back') return <Page><T v="h1">Sign in</T>{email}<Field label="Password" value={f.password} onChange={put('password')} secureTextEntry autoComplete="current-password" />{oneError}<Button label="Sign in" look="primary" wide onPress={signIn} /><Button label="I forgot my password" look="text" wide onPress={() => { setError(''); setMode('forgot'); }} /><Button label="Create a new account" look="text" wide onPress={() => { setError(''); setMode('new'); }} /></Page>;
+  return <Page><T v="h1">Create your account</T>{about}{email}<Field label="Password" hint="At least 8 characters." value={f.password} onChange={put('password')} secureTextEntry autoComplete="new-password" />{agree}{oneError}<Button label="Create account" look="primary" wide onPress={signUp} /><Button label="I already have an account" look="text" wide onPress={() => { setError(''); setMode('back'); }} /></Page>;
 }

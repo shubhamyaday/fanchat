@@ -42,3 +42,6 @@ yarn-error.*
 
 .env
 supabase/.temp
+
+demo-dist/
+demo-out/

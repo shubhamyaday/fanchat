@@ -1,3 +1,6 @@
-export const C = { ink: '#2b0f26', plum: '#4a2843', rasp: '#c8104e', flash: '#ffd21f', body: '#fbf7fa', soft: '#f3eaf1', rule: '#e8dce5', mute: '#6a5065', onInk: '#e4d4e0', white: '#ffffff', danger: '#ffc4c0', dangerInk: '#7a0a1c' };
-export const F = { display: 'Anybody_800ExtraBold', head: 'Anybody_700Bold', body: 'InstrumentSans_400Regular', mid: 'InstrumentSans_600SemiBold', bold: 'InstrumentSans_700Bold' };
-export const tones: [string, string][] = [['#f7b2c8', '#7a0a30'], ['#b9d8f5', '#123f6b'], ['#ffd9a8', '#743a00'], ['#bfe5cf', '#0d4a2c'], ['#d9cbf5', '#3f2380']];
+// Black on white. Color comes from two places only: people's pictures, and the paper of each host's ticket.
+export const C = { ink: '#000000', white: '#ffffff', wall: '#e8e8e6', rule: '#d4d4d2', mute: '#595959', red: '#d1220f' };
+// One family in two widths, like the lettering on counter tickets.
+export const F = { display: 'SofiaSansExtraCondensed_800ExtraBold', body: 'SofiaSans_400Regular', mid: 'SofiaSans_600SemiBold', bold: 'SofiaSans_700Bold' };
+const papers = ['#f6b3c2', '#a5cbee', '#f5d547', '#a9d6a1', '#f4a261'];
+export const paper = (who: { color: number }) => papers[who.color % papers.length];

@@ -211,7 +211,7 @@ declare h text := lower(btrim(ltrim(btrim(coalesce(create_profile.handle, '')), 
   if h !~ '^[a-z0-9_.]{3,24}$' then perform private.fail('Usernames are 3 to 24 letters, numbers, dots or underscores.'); end if;
   if exists (select 1 from public.profiles p where p.id = auth.uid()) then return; end if;
   begin
-    insert into public.profiles (id, name, handle, role, topic, bio, color, terms) values (auth.uid(), n, h, case when create_profile.role = 'host' then 'host' else 'fan' end, private.clean(create_profile.topic, 30), private.clean(create_profile.bio, 160), ascii(h) % 5, private.terms());
+    insert into public.profiles (id, name, handle, role, topic, bio, color, terms) values (auth.uid(), n, h, case when create_profile.role = 'host' then 'host' else 'fan' end, private.clean(create_profile.topic, 30), private.clean(create_profile.bio, 160), abs(hashtext(h)::bigint) % 5, private.terms());
   exception when unique_violation then perform private.fail('That username is taken.'); end;
   if create_profile.role = 'host' then insert into public.lines (host_id) values (auth.uid()); end if;
 end $$;

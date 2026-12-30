@@ -43,6 +43,7 @@ The timings are at the top of `supabase/migrations/20261230000002_rules.sql`.
 - `supabase/migrations`: tables, every rule, and who may do what
 - `supabase/functions`: keys for video rooms, and account deletion
 - `src/app`: screens. `src/call`: video calls. `src/lib`: state, alerts, legal text. `src/ui`: shared parts and colors
+- `demo`: the sample version with drawn people (`npm run build:demo`)
 - `test`: rule tests, and a stand-in for Supabase to run the app without an account
 
 If what the app does with people's data changes (payments, for example), update `src/lib/legal.ts` and raise the date in `private.terms()` in a new migration. Everyone is then asked to accept again. The wording is a starting point, not legal advice.

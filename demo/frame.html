@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Fanchat demo</title>
+<meta name="claude:search" content="A demo of Fanchat, an app where fans take a numbered ticket and wait in line for a 60-second video call with a host. Shows the phone app with a switch between the fan side and the host side. All people are drawn samples.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+*{box-sizing:border-box}html,body{height:100%;margin:0}body{display:flex;flex-direction:column;background:#e8e8e6;color:#000;color-scheme:light;font:16px/1.4 system-ui,sans-serif}
+header{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;justify-content:center;padding:10px 16px}p{margin:0}
+.side{display:flex;border:1.5px solid #000}button{font:inherit;font-weight:700;min-height:42px;padding:0 16px;border:0;background:#fff;color:#000;cursor:pointer}[aria-pressed=true]{background:#000;color:#fff}#skip{border:1.5px solid #000}button:focus-visible{outline:3px solid #d1220f;outline-offset:2px}[hidden]{display:none!important}
+iframe{flex:1;min-height:0;width:min(100%,400px);max-height:860px;margin:0 auto 14px;border:0;background:#fff}
+@media(max-width:480px){header p{display:none}iframe{width:100%;max-height:none;margin:0}}
+</style></head><body>
+<header><p id="say">Everyone here is drawn. Other fans' calls run short so the line moves.</p><div class="side" id="side"><button aria-pressed="true" value="fan">Fan side</button><button aria-pressed="false" value="host">Host side</button></div><button id="skip" hidden>Skip to the photo</button></header>
+<iframe src="app.html" title="Fanchat app" allow="autoplay"></iframe>
+<script>{
+const f=document.querySelector('iframe'),side=document.getElementById('side'),skip=document.getElementById('skip'),say=document.getElementById('say'),text=say.textContent,tell=m=>f.contentWindow.postMessage(m,'*');
+side.onclick=e=>{if(!e.target.value)return;for(const b of side.children)b.setAttribute('aria-pressed',b===e.target);tell(e.target.value)};
+skip.onclick=()=>tell('skip');
+addEventListener('message',async e=>{if(e.source!==f.contentWindow)return;const d=e.data;
+  if(d&&'call'in d){side.hidden=!!d.call;skip.hidden=!(d.call==='live'&&d.left>7000)}
+  if(d&&d.save){say.style.display='block';try{const s=await window.claude?.use?.('downloads');if(!s)throw 0;const b=atob(d.save.split(',')[1]);await s.save({filename:'Fanchat photo.jpg',data:new Blob([Uint8Array.from(b,c=>c.charCodeAt(0))],{type:'image/jpeg'})});say.textContent='Photo saved.'}catch{say.textContent='Saving is off in this preview. It works in the app.'}setTimeout(()=>{say.textContent=text;say.style.display=''},5000)}
+});
+}</script></body></html>

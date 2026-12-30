@@ -1,5 +1,8 @@
-import { Anybody_700Bold, Anybody_800ExtraBold, useFonts } from '@expo-google-fonts/anybody';
-import { InstrumentSans_400Regular, InstrumentSans_600SemiBold, InstrumentSans_700Bold } from '@expo-google-fonts/instrument-sans';
+import { SofiaSans_400Regular } from '@expo-google-fonts/sofia-sans/400Regular'; // one weight at a time, so the app doesn't ship all 36
+import { SofiaSans_600SemiBold } from '@expo-google-fonts/sofia-sans/600SemiBold';
+import { SofiaSans_700Bold } from '@expo-google-fonts/sofia-sans/700Bold';
+import { SofiaSansExtraCondensed_800ExtraBold } from '@expo-google-fonts/sofia-sans-extra-condensed/800ExtraBold';
+import { useFonts } from 'expo-font';
 import { router, Stack, usePathname } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
@@ -23,12 +26,12 @@ const open = (link: string) => { if (/^(ticket|host)\/[\w.-]+$|^(photos|safety|l
 const PUBLIC = ['/privacy', '/terms', '/child-safety', '/delete-account'];
 
 export default function Layout() {
-  const [fonts, failed] = useFonts({ Anybody_700Bold, Anybody_800ExtraBold, InstrumentSans_400Regular, InstrumentSans_600SemiBold, InstrumentSans_700Bold });
+  const [fonts, failed] = useFonts({ SofiaSans_400Regular, SofiaSans_600SemiBold, SofiaSans_700Bold, SofiaSansExtraCondensed_800ExtraBold });
   useEffect(() => { if (fonts || failed) SplashScreen.hideAsync(); }, [fonts, failed]);
   if (!fonts && !failed) return null;
-  return <SafeAreaProvider><StatusBar style="light" />
-    <Stack screenOptions={{ headerStyle: { backgroundColor: C.ink }, headerTintColor: C.white, headerTitleStyle: { fontFamily: F.head }, headerBackButtonDisplayMode: 'minimal', contentStyle: { backgroundColor: C.body }, title: '' }}>
-      <Stack.Screen name="(tabs)" options={{ headerShown: false }} /><Stack.Screen name="join" options={{ title: 'Your account' }} /><Stack.Screen name="account" options={{ title: 'Your account' }} /><Stack.Screen name="alerts" options={{ title: 'Alerts' }} />
+  return <SafeAreaProvider><StatusBar style="dark" />
+    <Stack screenOptions={{ headerStyle: { backgroundColor: C.white }, headerTintColor: C.ink, headerTitleStyle: { fontFamily: F.bold }, headerBackButtonDisplayMode: 'minimal', contentStyle: { backgroundColor: C.white }, title: '' }}>
+      <Stack.Screen name="(tabs)" options={{ headerShown: false }} /><Stack.Screen name="join" options={{ title: '' }} /><Stack.Screen name="account" options={{ title: 'Your account' }} /><Stack.Screen name="alerts" options={{ title: 'Alerts' }} />
     </Stack><Over /><ReportSheet /><Toast /></SafeAreaProvider>;
 }
 
@@ -58,10 +61,10 @@ function Over() {
   // a new sign-in with no profile yet finishes on the account page
   useEffect(() => { if (state && !me && !PUBLIC.includes(path) && path !== '/join') router.navigate('/join'); }, [state, me, path]);
 
-  const cover = (kids: any) => <View style={[StyleSheet.absoluteFill, { backgroundColor: C.body }]}><Page center>{kids}</Page></View>;
-  if (!ready && !PUBLIC.includes(path)) return cover(<><T v="h1">Almost there</T><T>Fanchat isn't connected to its database yet. Add the Supabase address and key, then build again. The steps are in README.md.</T></>);
+  const cover = (kids: any) => <View style={[StyleSheet.absoluteFill, { backgroundColor: C.white }]}><Page center>{kids}</Page></View>;
+  if (!ready && !PUBLIC.includes(path)) return cover(<><T v="h1">No database connected</T><T>Add the Supabase address and key, then build again. The steps are in README.md.</T></>);
   if (!signedIn || !me || PUBLIC.includes(path)) return null;
-  if (me.suspended) return cover(<><T v="h1">Your account is suspended</T><T>We suspended it for breaking our terms. To appeal, write to {EMAIL}.</T><Button label="Sign out" onPress={() => db.auth.signOut()} /><Button label="Delete my account" look="ghost" onPress={() => router.navigate('/delete-account')} /></>);
+  if (me.suspended) return cover(<><T v="h1">Your account is suspended</T><T>We suspended it for breaking our terms. To appeal, write to {EMAIL}.</T><Button label="Sign out" onPress={() => db.auth.signOut()} /><Button label="Delete my account" look="text" onPress={() => router.navigate('/delete-account')} /></>);
   if (!me.accepted) return cover(<AcceptAgain />);
   if (call?.role === 'fan' && call.phase === 'ringing') return <YourTurn call={call} />;
   if (call && call.phase !== 'ringing') return <CallScreen key={call.id} call={call} onPhoto={(id) => { shot.current = id; if (call.role === 'fan') setAfter({ id, host: call.peer }); }} />;
@@ -70,10 +73,10 @@ function Over() {
 }
 function AcceptAgain() {
   const [ok, setOk] = useState(false), [error, setError] = useState('');
-  return <><T v="h1">Our terms have changed</T><T>Please read and accept them to keep using Fanchat. Your places in line are safe.</T><Agree on={ok} onChange={() => { setOk(!ok); setError(''); }} />{!!error && <T c={C.rasp}>{error}</T>}
-    <Button label="Accept and continue" look="primary" wide onPress={async () => { if (!ok) return setError('Tick the box to continue.'); await act('accept_terms'); }} /><Button label="Sign out" look="ghost" wide onPress={() => db.auth.signOut()} /></>;
+  return <><T v="h1">Our terms have changed</T><T>Please read and accept them to keep using Fanchat. Your places in line are safe.</T><Agree on={ok} onChange={() => { setOk(!ok); setError(''); }} />{!!error && <T c={C.red}>{error}</T>}
+    <Button label="Accept and continue" look="primary" wide onPress={async () => { if (!ok) return setError('Tick the box to continue.'); await act('accept_terms'); }} /><Button label="Sign out" look="text" wide onPress={() => db.auth.signOut()} /></>;
 }
 function Toast() {
   const m = useToast(), { top } = useSafeAreaInsets(); if (!m) return null;
-  return <Pressable onPress={hideToast} accessibilityRole="alert" accessibilityHint="Tap to close" style={{ position: 'absolute', top: top + 8, left: 12, right: 12, maxWidth: 520, alignSelf: 'center', backgroundColor: C.plum, borderRadius: 16, padding: 16, boxShadow: '0 8px 24px #2b0f2666' }}>{m.title && <T v="strong" c={C.white}>{m.title}</T>}<T c={C.white}>{m.body}</T></Pressable>;
+  return <Pressable onPress={hideToast} accessibilityRole="alert" accessibilityHint="Tap to close" style={{ position: 'absolute', top: top + 8, left: 12, right: 12, maxWidth: 520, alignSelf: 'center', backgroundColor: C.ink, padding: 16 }}>{m.title && <T v="strong" c={C.white}>{m.title}</T>}<T c={C.white}>{m.body}</T></Pressable>;
 }
