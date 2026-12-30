@@ -1,0 +1,44 @@
+name: Check
+on:
+  push: { branches: [main] }
+  pull_request:
+  workflow_dispatch:
+permissions: { contents: read }
+jobs:
+  rules:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run check
+      - run: npm test
+      - run: npm run build:web
+  android:
+    # Compiles the real Android app, native video code included, and checks what it asks permission for.
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - name: Make room on the build machine
+        run: sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
+      - uses: gradle/actions/setup-gradle@v4
+      - run: npm ci
+      - run: npx expo prebuild --platform android --no-install
+      - name: Build
+        working-directory: android
+        run: |
+          for try in 1 2 3; do ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a --no-daemon && break; [ $try = 3 ] && exit 1; sleep 45; done
+      - name: Check permissions and version
+        run: |
+          apk=android/app/build/outputs/apk/release/app-release.apk
+          tool=$(ls $ANDROID_HOME/build-tools/*/aapt2 | tail -1)
+          $tool dump badging $apk | grep -E "^package|targetSdk|uses-permission" | tee /tmp/info
+          ls -l $apk
+          for need in CAMERA RECORD_AUDIO POST_NOTIFICATIONS INTERNET; do grep -q "permission.$need'" /tmp/info || { echo "::error::The app has lost its $need permission."; exit 1; }; done
+          if grep -E "READ_MEDIA|EXTERNAL_STORAGE|READ_PHONE_STATE|MEDIA_PROJECTION|SYSTEM_ALERT" /tmp/info | grep -v maxSdkVersion; then echo "::error::The app asks for a permission Google Play restricts."; exit 1; fi
